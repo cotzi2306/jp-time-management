@@ -2,8 +2,8 @@
 ### VARIABLES GLOBALES
 ### ============================================================================
 @baseUrl = http://localhost:8080
-@email = miriam@jardinplaza.com
-@password = admin123
+@email = mail@example.com
+@password = password
 
 @pin = 1001
 @sourcePin = 1002
