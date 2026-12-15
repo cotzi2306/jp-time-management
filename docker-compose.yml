@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: saas_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: America/Mexico_City
+      PGTZ: America/Mexico_City
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d
+    restart: unless-stopped
+    # Puedes exponer el puerto 5432 solo si te conectarás con DBeaver/PgAdmin
+    ports:
+      - "5432:5432" 
+
+  hr_adms_node:
+    build: ./hr-adms-service
+    container_name: hr_adms_service
+    environment:
+      - TZ=America/Mexico_City
+      - NODE_ENV=production
+      - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - INTERNAL_API_SECRET=${INTERNAL_API_SECRET}
+    depends_on:
+      - db
+    restart: unless-stopped
+    # Sin directiva "ports": Nginx se comunicará por la red interna de Docker
+
+  hr_engine_python:
+    build: ./hr-engine-service
+    container_name: hr_engine_service
+    environment:
+      - TZ=America/Mexico_City
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - INTERNAL_API_SECRET=${INTERNAL_API_SECRET}
+      - JWT_SECRET=${JWT_SECRET}
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  saas_admin_ui:
+    build: ./saas-admin-ui
+    container_name: saas_admin_ui
+    depends_on:
+      - hr_engine_python
+    restart: unless-stopped
+
+  api_gateway:
+    build: ./api-gateway
+    container_name: api_gateway
+    ports:
+      - "8080:80" # El único puerto web expuesto hacia internet
+    depends_on:
+      - hr_adms_node
+      - hr_engine_python
+      - saas_admin_ui
+    restart: unless-stopped
+
+volumes:
+  pgdata:

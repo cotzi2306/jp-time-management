@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+asyncpg
+pandas
+python-dotenv
+pytest
+PyJWT==2.8.0
+passlib==1.7.4
+bcrypt==3.2.2

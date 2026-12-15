@@ -1,0 +1,1 @@
+# TODO: Generación y validación de JWT, control de sesiones e inactividad.

@@ -1,0 +1,265 @@
+### ============================================================================
+### VARIABLES GLOBALES
+### ============================================================================
+@baseUrl = http://localhost:8080
+@email = miriam@jardinplaza.com
+@password = admin123
+
+@pin = 1001
+@sourcePin = 1002
+@targetDate = 2026-11-15
+@startDate = 2026-11-24
+@endDate = 2026-12-03
+
+# Se llenan automáticamente al ejecutar el Login y los POST de creación
+@token = {{login.response.body.access_token}}
+@shiftId = {{createShift.response.body.id}}
+@logId = {{createAttendanceLog.response.body.id}}
+@incidenceId = {{createIncidence.response.body.incidence_id}}
+
+
+### ============================================================================
+### 1. AUTH
+### ============================================================================
+
+# @name login
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+
+### ============================================================================
+### 2. DASHBOARD
+### ============================================================================
+
+### Métricas superiores (esperados, asistencias, retardos, faltas)
+GET {{baseUrl}}/api/v1/dashboard/metrics
+Authorization: Bearer {{token}}
+
+### Tabla de asistencias del día (fecha actual por defecto o target_date)
+GET {{baseUrl}}/api/v1/dashboard/daily-attendance?target_date={{targetDate}}
+Authorization: Bearer {{token}}
+
+### Timeline de checadas de un empleado en un día específico
+GET {{baseUrl}}/api/v1/dashboard/daily-attendance/{{pin}}/timeline?target_date={{targetDate}}
+Authorization: Bearer {{token}}
+
+### Últimos 10 registros de asistencia
+GET {{baseUrl}}/api/v1/dashboard/recent
+Authorization: Bearer {{token}}
+
+
+### ============================================================================
+### 3. EMPLOYEES & HORARIO SEMANAL
+### ============================================================================
+
+### Listar todos los empleados
+GET {{baseUrl}}/api/v1/employees
+Authorization: Bearer {{token}}
+
+### Detalle completo de un empleado (con rango de fechas opcional)
+GET {{baseUrl}}/api/v1/employees/{{pin}}?start_date={{startDate}}&end_date={{endDate}}
+Authorization: Bearer {{token}}
+
+### Actualizar datos de un empleado
+PUT {{baseUrl}}/api/v1/employees/{{pin}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "first_name": "Miriam",
+  "last_name": "López García",
+  "position": "Mesero",
+  "phone": "2461234567",
+  "nss": "12345678901",
+  "rfc": "PEJU900101ABC"
+}
+
+### Guardar horario semanal de un empleado (1=Lunes ... 7=Domingo)
+PUT {{baseUrl}}/api/v1/employees/{pin}}/schedule
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "days": [
+    { "day_of_week": 1, "is_day_off": true, "shift_id": null },
+    { "day_of_week": 2, "is_day_off": false, "shift_id": 2 },
+    { "day_of_week": 3, "is_day_off": false, "shift_id": 2 },
+    { "day_of_week": 4, "is_day_off": false, "shift_id": 2 },
+    { "day_of_week": 5, "is_day_off": false, "shift_id": 2 },
+    { "day_of_week": 6, "is_day_off": false, "shift_id": 2 },
+    { "day_of_week": 7, "is_day_off": false, "shift_id": 2 }
+  ]
+}
+
+### Copiar horario desde otro empleado
+POST {{baseUrl}}/api/v1/employees/{{pin}}/schedule/copy
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "source_employee_pin": "{{sourcePin}}"
+}
+
+
+### ============================================================================
+### 4. CATÁLOGO DE TURNOS (SHIFTS)
+### ============================================================================
+
+### Listar turnos activos
+GET {{baseUrl}}/api/v1/shifts
+Authorization: Bearer {{token}}
+
+### Crear nuevo turno
+# @name createShift
+POST {{baseUrl}}/api/v1/shifts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Turno Matutino",
+  "shift1_start": "07:00:00",
+  "shift1_end": "16:00:00",
+  "shift2_start": null,
+  "shift2_end": null
+}
+
+### Actualizar turno existente (usa el ID recién creado o cámbialo manualmente)
+PUT {{baseUrl}}/api/v1/shifts/{{shiftId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Turno Matutino Modificado",
+  "shift1_start": "08:30:00",
+  "shift1_end": "16:30:00",
+  "shift2_start": null,
+  "shift2_end": null
+}
+
+### Eliminar (desactivar) turno
+DELETE {{baseUrl}}/api/v1/shifts/{{shiftId}}
+Authorization: Bearer {{token}}
+
+
+### ============================================================================
+### 5. ATTENDANCE
+### ============================================================================
+
+### Resumen procesado con engine.process_attendance (NO SE USA AÚN)
+GET {{baseUrl}}/api/v1/attendance/summary?start_date={{startDate}}&end_date={{endDate}}
+Authorization: Bearer {{token}}
+
+### Recalcular resumen diario (employee_pin null = todos los empleados)
+POST {{baseUrl}}/api/v1/attendance/calculate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "target_date": "2026-11-29",
+  "employee_pin": "1005"
+}
+
+### Crear registro manual de asistencia
+# @name createAttendanceLog
+POST {{baseUrl}}/api/v1/attendance/logs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employee_pin": "{{pin}}",
+  "check_time": "{{endDate}}T14:05:00",
+  "status": "Salida",
+  "reason": "Olvidó checar en el reloj"
+}
+
+### Actualizar registro de asistencia
+PUT {{baseUrl}}/api/v1/attendance/logs/289
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "check_time": "{{targetDate}}T18:59:00",
+  "status": "Salida",
+  "reason": "Ajuste de hora de salida"
+}
+
+### Eliminar registro de asistencia
+DELETE {{baseUrl}}/api/v1/attendance/logs/{{logId}}?reason=Registro%20duplicado
+Authorization: Bearer {{token}}
+
+
+### ============================================================================
+### 6. INCIDENCES
+### ============================================================================
+
+### Catálogo de tipos de incidencias
+GET {{baseUrl}}/api/v1/incidences/types
+Authorization: Bearer {{token}}
+
+### Listar incidencias (todos los filtros son opcionales)
+GET {{baseUrl}}/api/v1/incidences?start_date={{startDate}}&end_date={{endDate}}&limit=20
+Authorization: Bearer {{token}}
+
+### Listar incidencias con búsqueda por nombre/PIN y tipo
+GET {{baseUrl}}/api/v1/incidences?search=Juan&incidence_type_id=1&target_date={{targetDate}}&limit=20
+Authorization: Bearer {{token}}
+
+### Crear nueva incidencia
+# @name createIncidence
+POST {{baseUrl}}/api/v1/incidences
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employee_pin": "{{pin}}",
+  "incidence_type_id": 1,
+  "start_date": "{{targetDate}}",
+  "end_date": "{{targetDate}}",
+  "notes": "Permiso médico con justificante",
+  "status": "Aprobada"
+}
+
+### Actualizar incidencia
+PUT {{baseUrl}}/api/v1/incidences/{{incidenceId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employee_pin": "{{pin}}",
+  "incidence_type_id": 1,
+  "start_date": "{{targetDate}}",
+  "end_date": "{{targetDate}}",
+  "notes": "Nota actualizada",
+  "status": "Aprobada"
+}
+
+### Eliminar incidencia
+DELETE {{baseUrl}}/api/v1/incidences/{{incidenceId}}
+Authorization: Bearer {{token}}
+
+
+### ============================================================================
+### 7. REPORTS
+### ============================================================================
+
+### Reporte general de asistencias
+GET {{baseUrl}}/api/v1/reports/attendance?start_date={{startDate}}&end_date={{endDate}}&exclude_no_nss=false&include_overtime=true
+Authorization: Bearer {{token}}
+
+### Reporte de anomalías (sin salida, descanso sin cerrar, duplicadas)
+GET {{baseUrl}}/api/v1/reports/anomalies?start_date={{startDate}}&end_date={{endDate}}
+Authorization: Bearer {{token}}
+
+
+### ============================================================================
+### 8. DEVICES
+### ============================================================================
+
+### Estado de conexión del reloj biométrico
+GET {{baseUrl}}/api/v1/devices/status
+Authorization: Bearer {{token}}
