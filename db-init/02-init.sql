@@ -330,22 +330,3 @@ INSERT INTO tenant_jardinplaza.holidays (holiday_date, name) VALUES
 ('2026-12-25', 'Navidad')
 ON CONFLICT (holiday_date) DO NOTHING;
 
--- Insertar usuario de prueba para Miriam (el hash es 'admin123' encriptado con bcrypt)
-INSERT INTO public.users (tenant_id, email, password_hash)
-VALUES (
-    (SELECT id FROM public.tenants WHERE name = 'Jardín Plaza'),
-    'miriam@jardinplaza.com',
-    '$2b$12$g89x9aTMKzLaEh4m/rOs0OTPIAnVI2nS7cmU76dRjEBNDIXrhpMMy'
-)
-ON CONFLICT (email) DO NOTHING;
-
-
--- Insertar el reloj biométrico de prueba para Jardín Plaza
-INSERT INTO public.devices (serial_number, tenant_id, location_name, name)
-VALUES (
-    'AJE1262500825',
-    (SELECT id FROM public.tenants WHERE name = 'Jardín Plaza'),
-    'Entrada Principal',
-    'SpeedFace-V5L'
-)
-ON CONFLICT (serial_number) DO NOTHING;

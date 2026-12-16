@@ -15,3 +15,5 @@ build/
 # Archivos o directorios
 Z-NOTES
 01-init.sql
+./pgdata 
+./data
