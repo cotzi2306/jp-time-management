@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Apuntamos al Nginx (puerto 8080) y a la ruta base de Python
 const api = axios.create({
-  baseURL: 'http://localhost:8080/api/v1' 
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1'
 });
 
 api.interceptors.request.use((config) => {
