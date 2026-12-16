@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Optional
 
 import jwt
 from passlib.context import CryptContext
@@ -18,3 +19,13 @@ def create_access_token(data: dict) -> str:
 def decode_access_token(token: str) -> dict:
     """Decodifica y valida un JWT. Lanza jwt.ExpiredSignatureError / jwt.InvalidTokenError."""
     return jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+
+
+def refresh_access_token(token: str) -> Optional[str]:
+    """Si el token es válido, emite uno nuevo con el contador de inactividad reiniciado."""
+    try:
+        payload = decode_access_token(token)
+    except jwt.InvalidTokenError:  # incluye ExpiredSignatureError
+        return None
+    payload.pop("exp", None)
+    return create_access_token(payload)

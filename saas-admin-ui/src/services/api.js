@@ -13,9 +13,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Sliding expiration: el backend renueva el token en cada petición autenticada
+const storeRefreshedToken = (response) => {
+  const newToken = response?.headers?.['x-new-token'];
+  if (newToken) localStorage.setItem('token', newToken);
+};
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    storeRefreshedToken(response);
+    return response;
+  },
   (error) => {
+    storeRefreshedToken(error.response);
     let message = "Error de conexión con el servidor.";
     let code = "NETWORK_ERROR";
 
@@ -214,6 +224,9 @@ export const getAttendanceAnomalies = async (startDate, endDate) => {
 };
 
 export const getDeviceStatus = async () => {
-  const response = await api.get('/devices/status');
+  // Polling en segundo plano: no cuenta como actividad del usuario (no renueva el token)
+  const response = await api.get('/devices/status', {
+    headers: { 'X-Background-Request': 'true' }
+  });
   return response.data;
 };

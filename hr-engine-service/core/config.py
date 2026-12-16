@@ -21,10 +21,10 @@ def _require_env(name: str) -> str:
 
 INTERNAL_API_SECRET = _require_env("INTERNAL_API_SECRET")
 SECRET_KEY = _require_env("JWT_SECRET")
-# Tiempo máximo de inactividad: 15 minutos
-IDLE_TIMEOUT = timedelta(minutes=15)
-# Tiempo máximo de vida del token: 8 horas
-TOKEN_EXPIRE = timedelta(hours=8)
+# Tiempo máximo de inactividad: 30 minutos. El token dura lo mismo y se renueva
+# (sliding expiration) en cada petición autenticada vía header X-New-Token.
+IDLE_TIMEOUT = timedelta(minutes=30)
+TOKEN_EXPIRE = IDLE_TIMEOUT
 
 # Nombre de esquema de tenant válido (previene inyección SQL en f-strings)
 SCHEMA_PATTERN = re.compile(r"^[a-z0-9_]+$")

@@ -83,11 +83,21 @@ useEffect(() => {
   };
 
   checkStatus();
-  const interval = setInterval(checkStatus, 30000); // Cada 30 segundos
+  const interval = setInterval(() => {
+    // Pausar el polling mientras la pestaña esté oculta
+    if (!document.hidden) checkStatus();
+  }, 30000); // Cada 30 segundos
+
+  // Al volver a la pestaña, refrescar el estado de inmediato
+  const onVisibilityChange = () => {
+    if (!document.hidden) checkStatus();
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   return () => {
     active = false;
     clearInterval(interval);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
   };
 }, []);
 

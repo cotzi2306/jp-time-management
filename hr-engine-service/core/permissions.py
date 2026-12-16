@@ -35,7 +35,7 @@ ROLE_CONFIG = {
             "dashboard:view",
             "employees:view",
             "attendance:view",
-            "shifts:view"
+            "shifts:view",
             "incidences:view",
             "reports:view",
             "settings:view"
